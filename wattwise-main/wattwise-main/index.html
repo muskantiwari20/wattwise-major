@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WattWise Smart Energy Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --neon-cyan: #00f0ff;
+            --neon-purple: #9d4edd;
+            --neon-green: #39ff14;
+            --bg-dark: #0a0a1a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background Orbs */
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.5;
+            z-index: -1;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: rgba(0, 240, 255, 0.3);
+            top: -100px;
+            left: -100px;
+        }
+
+        .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: rgba(157, 78, 221, 0.3);
+            bottom: -150px;
+            right: -100px;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            50% {
+                transform: translate(50px, 50px) scale(1.1);
+            }
+
+            100% {
+                transform: translate(-30px, 100px) scale(0.9);
+            }
+        }
+
+        header {
+            padding: 30px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        header h1 {
+            font-weight: 800;
+            font-size: 36px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+
+        .container {
+            padding: 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Glassmorphism utility */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            padding: 30px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transition: 0.5s;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0, 240, 255, 0.15);
+            border-color: rgba(0, 240, 255, 0.3);
+        }
+
+        .card h3 {
+            font-size: 18px;
+            font-weight: 400;
+            color: #aaa;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card h2 {
+            font-size: 42px;
+            font-weight: 800;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        #power {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 15px rgba(0, 240, 255, 0.5);
+        }
+
+        #energy {
+            color: var(--neon-green);
+            text-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
+        }
+
+        #cost {
+            color: var(--neon-purple);
+            text-shadow: 0 0 15px rgba(157, 78, 221, 0.5);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.5fr;
+            gap: 30px;
+        }
+
+        @media(max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            padding: 30px;
+        }
+
+        .chart-container h3 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .appliances-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .appliance-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            transition: transform 0.3s;
+        }
+
+        .appliance-item:hover {
+            transform: scale(1.05);
+            border-color: rgba(157, 78, 221, 0.4);
+        }
+
+        .appliance-icon {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.5));
+        }
+
+        .appliance-icon.emoji {
+            font-size: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-shadow: 0 10px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .appliance-info {
+            text-align: center;
+            width: 100%;
+        }
+
+        .appliance-info h4 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .appliance-stat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #bbb;
+            margin-bottom: 5px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+            padding-bottom: 4px;
+        }
+
+        .appliance-stat span:last-child {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Payment Button */
+        .btn-pay {
+            margin-top: 15px;
+            padding: 10px 25px;
+            background: linear-gradient(90deg, var(--neon-cyan), #0077ff);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 240, 255, 0.4);
+        }
+
+        .btn-pay:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 240, 255, 0.6);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: var(--bg-dark);
+            border: 1px solid var(--neon-purple);
+            box-shadow: 0 0 30px rgba(157, 78, 221, 0.4);
+            padding: 40px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            transform: translateY(-50px);
+            transition: 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            color: var(--neon-cyan);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--neon-purple);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .btn-submit {
+            flex: 1;
+            padding: 12px;
+            background: var(--neon-purple);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            box-shadow: 0 4px 15px rgba(157, 78, 221, 0.4);
+        }
+
+        .btn-submit:hover {
+            background: #b05bff;
+            box-shadow: 0 6px 20px rgba(157, 78, 221, 0.6);
+        }
+
+        /* Loader & Success */
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--neon-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .success-msg {
+            display: none;
+            color: var(--neon-green);
+            font-size: 24px;
+            font-weight: 800;
+            margin-top: 20px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <header>
+        <h1>⚡ WattWise</h1>
+    </header>
+
+    <div class="container">
+
+        <!-- TOP CARDS -->
+        <div class="cards">
+            <div class="card glass">
+                <h3>Total Power</h3>
+                <h2 id="power">0 <span style="font-size:20px;color:#aaa">W</span></h2>
+            </div>
+
+            <div class="card glass">
+                <h3>Total Energy</h3>
+                <h2 id="energy">0 <span style="font-size:20px;color:#aaa">kWh</span></h2>
+            </div>
+
+            <div class="card glass">
+                <h3>Current Bill</h3>
+                <h2 id="cost">₹0</h2>
+                <button class="btn-pay" onclick="openPaymentModal()">Pay Now</button>
+            </div>
+
+            <div class="card glass">
+                <h3>Active Devices</h3>
+                <h2 id="devices">0</h2>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- GRAPH -->
+            <div class="chart-container glass">
+                <h3>📈 Energy Consumption Trend</h3>
+                <canvas id="chart"></canvas>
+            </div>
+
+            <!-- APPLIANCES -->
+            <div class="appliances-container glass" style="padding: 30px;">
+                <h3 style="font-size: 22px; margin-bottom: 20px; font-weight: 600;">🏠 Smart Appliances</h3>
+                <div class="appliances-grid" id="appliancesGrid">
+                    <!-- Generated via JS -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal">
+            <h2 id="modalTitle">Pay Bill</h2>
+
+            <div id="paymentForm">
+                <h1 style="margin-bottom:20px; color:#fff" id="modalAmount">₹0.00</h1>
+
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <select id="payMethod" onchange="togglePaymentMethod()">
+                        <option value="card">Credit/Debit Card</option>
+                        <option value="upi">UPI (GPay, Paytm, PhonePe)</option>
+                        <option value="netbanking">Net Banking</option>
+                    </select>
+                </div>
+
+                <!-- Card Details View -->
+                <div id="cardView" class="form-group">
+                    <label>Card Number</label>
+                    <input type="text" placeholder="Enter card details..." required>
+                </div>
+
+                <!-- UPI View (Hidden by default) -->
+                <div id="upiView" class="form-group" style="display: none; text-align: center;">
+                    <label style="margin-bottom: 15px; font-size: 16px; color: #fff;">Scan to Pay or Select App</label>
+
+                    <div style="background: white; padding: 15px; border-radius: 10px; display: inline-block; margin-bottom: 20px;">
+                        <img id="upiQrCode" src="qr.jpeg" alt="UPI QR Code" style="width: 180px; height: 180px; object-fit: contain;">
+                    </div>
+
+                    <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin: 20px 0;">
+                        <a id="btnGpay" href="#"
+                            style="background: #fff; color: #333; text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 20px; border-radius: 10px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: 0.2s;">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/f/f2/Google_Pay_Logo.svg" alt="GPay" style="height: 22px;">
+                        </a>
+                        <a id="btnPaytm" href="#"
+                            style="background: #002970; color: #fff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 12px 20px; border-radius: 10px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: 0.2s;">
+                            Paytm
+                        </a>
+                        <a id="btnPhonepe" href="#"
+                            style="background: #5f259f; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 20px; border-radius: 10px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); transition: 0.2s;">
+                            पे PhonePe
+                        </a>
+                    </div>
+                    <p style="margin-top: 10px; font-size: 12px; color: #aaa;">Tap a button to open the app and pay directly.</p>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closePaymentModal()">Cancel</button>
+                    <button class="btn-submit" onclick="processPayment()">Confirm Payment</button>
+                </div>
+            </div>
+
+            <div id="paymentLoader" class="loader"></div>
+            <div id="paymentSuccess" class="success-msg">🎉 Payment Successful!</div>
+        </div>
+    </div>
+
+    <script>
+
+        let appliances = [
+            { name: "Fan", image: "fan.png", power: 70, energy: 0.5, type: "img" },
+            { name: "AC", image: "ac.png", power: 1500, energy: 2.3, type: "img" },
+            { name: "Refrigerator", image: "fridge.png", power: 200, energy: 1.1, type: "img" },
+            { name: "TV", image: "📺", power: 120, energy: 0.6, type: "emoji" }
+        ];
+
+        let tariff = 7; // ₹ per kWh
+
+        function updateDashboard() {
+            let totalPower = 0;
+            let totalEnergy = 0;
+
+            let gridHTML = "";
+
+            appliances.forEach(app => {
+                // simulate live data dynamically
+                app.power += Math.random() * 20 - 10;
+                if (app.power < 0) app.power = Math.abs(app.power);
+
+                app.energy += app.power / 10000;
+
+                let cost = app.energy * tariff;
+
+                totalPower += app.power;
+                totalEnergy += app.energy;
+
+                let iconHTML = app.type === "img"
+                    ? `<img src="${app.image}" class="appliance-icon" alt="${app.name}" onerror="this.onerror=null;this.src='';this.className='appliance-icon emoji';this.alt='⚡';">`
+                    : `<div class="appliance-icon emoji">${app.image}</div>`;
+
+                gridHTML += `
+            <div class="appliance-item glass">
+                ${iconHTML}
+                <div class="appliance-info">
+                    <h4>${app.name}</h4>
+                    <div class="appliance-stat"><span>Power:</span> <span>${app.power.toFixed(0)} W</span></div>
+                    <div class="appliance-stat"><span>Energy:</span> <span>${app.energy.toFixed(2)} kWh</span></div>
+                    <div class="appliance-stat"><span>Cost:</span> <span style="color:var(--neon-green)">₹${cost.toFixed(2)}</span></div>
+                </div>
+            </div>
+        `;
+            });
+
+            document.getElementById("appliancesGrid").innerHTML = gridHTML;
+
+            document.getElementById("power").innerHTML = totalPower.toFixed(0) + ' <span style="font-size:20px;color:#aaa">W</span>';
+            document.getElementById("energy").innerHTML = totalEnergy.toFixed(2) + ' <span style="font-size:20px;color:#aaa">kWh</span>';
+            document.getElementById("cost").innerText = "₹" + (totalEnergy * tariff).toFixed(2);
+            document.getElementById("devices").innerText = appliances.length;
+
+            // Auto-update modal amount if it's open
+            const modal = document.getElementById('paymentModal');
+            if (modal.classList.contains('active')) {
+                const currentBill = (totalEnergy * tariff).toFixed(2);
+                document.getElementById('modalAmount').innerText = '₹' + currentBill;
+                // Also update UPI links with the new amount
+                generateUpiQR(currentBill);
+            }
+
+            updateChart(totalEnergy);
+        }
+
+        // CHART configuration with rich gradients
+        let ctx = document.getElementById('chart').getContext('2d');
+
+        // Create gradient
+        let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(0, 240, 255, 0.5)');
+        gradient.addColorStop(1, 'rgba(0, 240, 255, 0.0)');
+
+        Chart.defaults.color = '#aaa';
+        Chart.defaults.font.family = 'Outfit';
+
+        let chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Total Energy (kWh)',
+                    data: [],
+                    borderColor: '#00f0ff',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#00f0ff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    fill: true,
+                    tension: 0.4 // Smooth curves
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleFont: { size: 14, family: 'Outfit' },
+                        bodyFont: { size: 14, family: 'Outfit' },
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: {
+                            color: 'rgba(255,255,255,0.05)',
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        }
+                    }
+                }
+            }
+        });
+
+        function updateChart(value) {
+            let time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            chart.data.labels.push(time);
+            chart.data.datasets[0].data.push(value);
+
+            if (chart.data.labels.length > 15) {
+                chart.data.labels.shift();
+                chart.data.datasets[0].data.shift();
+            }
+
+            chart.update();
+        }
+
+        function openPaymentModal() {
+            let currentCost = parseFloat(document.getElementById('cost').innerText.replace('₹', ''));
+            document.getElementById('modalAmount').innerText = '₹' + currentCost.toFixed(2);
+            document.getElementById('paymentModal').classList.add('active');
+
+            // Generate UPI data
+            generateUpiQR(currentCost.toFixed(2));
+        }
+
+        function generateUpiQR(amount) {
+            const upiId = "8123752274@ptsbi";
+            const name = "WattWise";
+
+            // Proper UPI Link
+            const upiLink = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(name)}&am=${amount}&cu=INR&tn=Energy%20Bill`;
+
+            // Set QR Image to user's custom QR
+            document.getElementById("upiQrCode").src = "qr.jpeg";
+
+            // Update Direct Links for mobile
+            document.getElementById('btnGpay').href = upiLink;
+            document.getElementById('btnPaytm').href = upiLink;
+            document.getElementById('btnPhonepe').href = upiLink;
+        }
+
+        function togglePaymentMethod() {
+            let method = document.getElementById('payMethod').value;
+            if (method === 'upi') {
+                document.getElementById('cardView').style.display = 'none';
+                document.getElementById('upiView').style.display = 'block';
+            } else {
+                document.getElementById('cardView').style.display = 'block';
+                document.getElementById('upiView').style.display = 'none';
+            }
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.remove('active');
+
+            // Reset modal states
+            setTimeout(() => {
+                document.getElementById('paymentForm').style.display = 'block';
+                document.getElementById('paymentLoader').style.display = 'none';
+                document.getElementById('paymentSuccess').style.display = 'none';
+                document.getElementById('modalTitle').innerText = 'Pay Bill';
+                document.getElementById('payMethod').value = 'card';
+                togglePaymentMethod();
+            }, 300);
+        }
+
+        function processPayment() {
+            document.getElementById('paymentForm').style.display = 'none';
+            document.getElementById('paymentLoader').style.display = 'block';
+            document.getElementById('modalTitle').innerText = 'Processing...';
+
+            // Simulate network delay
+            setTimeout(() => {
+                document.getElementById('paymentLoader').style.display = 'none';
+                document.getElementById('paymentSuccess').style.display = 'block';
+                document.getElementById('modalTitle').innerText = 'Done!';
+
+                // Reset the energy values so the bill resets to 0
+                appliances.forEach(app => {
+                    app.energy = 0;
+                });
+
+                updateDashboard(); // instantly update the UI
+
+                // Close after 2.5 seconds
+                setTimeout(closePaymentModal, 2500);
+
+            }, 2000); // 2 second delay
+        }
+
+        // Initial call
+        updateDashboard();
+
+        // run every 2 sec
+        setInterval(updateDashboard, 2000);
+
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WattWise Detailed Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+<style>
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --neon-cyan: #00f0ff;
+        --neon-purple: #9d4edd;
+        --neon-green: #39ff14;
+        --bg-dark: #0a0a1a;
+    }
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        font-family: 'Outfit', sans-serif;
+        background-color: var(--bg-dark);
+        color: #fff;
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
+    }
+
+    /* Animated Background Orbs */
+    .bg-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(80px);
+        opacity: 0.5;
+        z-index: -1;
+        animation: float 20s infinite alternate ease-in-out;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(0, 240, 255, 0.3); top: 100px; right: -100px; }
+    .orb-2 { width: 500px; height: 500px; background: rgba(157, 78, 221, 0.3); bottom: -50px; left: -100px; animation-delay: -5s; }
+
+    @keyframes float {
+        0% { transform: translate(0, 0) scale(1); }
+        50% { transform: translate(-50px, 50px) scale(1.1); }
+        100% { transform: translate(30px, 100px) scale(0.9); }
+    }
+
+    header {
+        padding: 30px;
+        text-align: center;
+        background: rgba(0,0,0,0.2);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--glass-border);
+        box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+    }
+
+    header h1 {
+        font-weight: 800;
+        font-size: 36px;
+        background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: 2px;
+    }
+
+    .container {
+        padding: 40px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    /* Glassmorphism utility */
+    .glass {
+        background: var(--glass-bg);
+        backdrop-filter: blur(15px);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .controls-wrapper {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    /* Dropdown */
+    select {
+        padding: 12px 20px;
+        background: rgba(0,0,0,0.3);
+        color: white;
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        font-family: 'Outfit', sans-serif;
+        font-size: 16px;
+        outline: none;
+        cursor: pointer;
+        backdrop-filter: blur(10px);
+    }
+
+    select:focus {
+        border-color: var(--neon-cyan);
+        box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+    }
+
+    select option {
+        background: var(--bg-dark);
+        color: white;
+    }
+
+    /* Tabs */
+    .tabs {
+        display: flex;
+        gap: 15px;
+        background: rgba(0,0,0,0.3);
+        padding: 5px;
+        border-radius: 15px;
+        border: 1px solid var(--glass-border);
+    }
+
+    .tab {
+        padding: 10px 25px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        color: #aaa;
+    }
+
+    .tab:hover {
+        color: #fff;
+    }
+
+    .tab.active {
+        background: linear-gradient(135deg, var(--neon-cyan), #0077ff);
+        color: #fff;
+        box-shadow: 0 4px 15px rgba(0, 240, 255, 0.4);
+    }
+
+    .content-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 30px;
+    }
+
+    @media(max-width: 900px) {
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Chart */
+    .chart-box {
+        padding: 30px;
+    }
+
+    /* Device List */
+    .device-list {
+        padding: 30px;
+    }
+
+    .device-list h3 {
+        font-size: 22px;
+        margin-bottom: 20px;
+        font-weight: 600;
+        border-bottom: 1px solid var(--glass-border);
+        padding-bottom: 15px;
+    }
+
+    .device {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid transparent;
+        transition: 0.3s;
+    }
+
+    .device:hover {
+        background: rgba(255,255,255,0.08);
+        border-color: rgba(157, 78, 221, 0.4);
+        transform: translateX(5px);
+    }
+
+    .device-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .device-icon {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+    }
+
+    .device-icon.emoji {
+        font-size: 30px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .device-name {
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .device-value {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--neon-cyan);
+    }
+</style>
+</head>
+
+<body>
+
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+
+<header>
+    <h1>⚡ WattWise Analytics</h1>
+</header>
+
+<div class="container">
+
+    <div class="controls-wrapper">
+        <!-- Device Selector -->
+        <select id="deviceSelect"></select>
+
+        <!-- Tabs -->
+        <div class="tabs glass">
+            <div class="tab active" onclick="changeView('daily', this)">Daily</div>
+            <div class="tab" onclick="changeView('weekly', this)">Weekly</div>
+            <div class="tab" onclick="changeView('monthly', this)">Monthly</div>
+        </div>
+    </div>
+
+    <div class="content-grid">
+        <!-- Chart -->
+        <div class="chart-box glass">
+            <canvas id="chart"></canvas>
+        </div>
+
+        <!-- Device Usage List -->
+        <div class="device-list glass">
+            <h3>Device Summary</h3>
+            <div id="devices"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+// DATA
+let deviceData = {
+    AC: {
+        daily: [2,3,4,3,5,6,4],
+        weekly: [20,25,22,28],
+        monthly: [80,90,85,100],
+        image: "ac.png", type: "img"
+    },
+    Fan: {
+        daily: [4,5,6,5,6,7,6],
+        weekly: [30,35,32,40],
+        monthly: [120,130,125,140],
+        image: "fan.png", type: "img"
+    },
+    TV: {
+        daily: [1,2,3,2,3,4,3],
+        weekly: [10,15,12,18],
+        monthly: [40,50,45,60],
+        image: "📺", type: "emoji"
+    },
+    Fridge: {
+        daily: [24,24,24,24,24,24,24],
+        weekly: [168,168,168,168],
+        monthly: [720,720,720,720],
+        image: "fridge.png", type: "img"
+    }
+};
+
+let currentDevice = "AC";
+let currentView = "daily";
+let chart;
+
+// Populate dropdown
+function loadDevices() {
+    let select = document.getElementById("deviceSelect");
+
+    Object.keys(deviceData).forEach(device => {
+        let option = document.createElement("option");
+        option.value = device;
+        option.text = device + " Analytics";
+        select.appendChild(option);
+    });
+
+    select.onchange = function() {
+        currentDevice = this.value;
+        renderChart();
+    };
+}
+
+// Get labels
+function getLabels() {
+    if (currentView === "daily") return ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+    if (currentView === "weekly") return ["Week 1","Week 2","Week 3","Week 4"];
+    return ["Jan","Feb","Mar","Apr"];
+}
+
+// Render chart
+function renderChart() {
+    if (chart) chart.destroy();
+
+    let ctx = document.getElementById("chart").getContext("2d");
+
+    Chart.defaults.color = '#aaa';
+    Chart.defaults.font.family = 'Outfit';
+
+    // Different colors based on view
+    let colorHex = currentView === 'daily' ? '#00f0ff' : (currentView === 'weekly' ? '#39ff14' : '#9d4edd');
+    let rgb = currentView === 'daily' ? '0, 240, 255' : (currentView === 'weekly' ? '57, 255, 20' : '157, 78, 221');
+
+    let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, `rgba(${rgb}, 0.6)`);
+    gradient.addColorStop(1, `rgba(${rgb}, 0.0)`);
+
+    chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: getLabels(),
+            datasets: [{
+                label: currentDevice + " Usage (hrs)",
+                data: deviceData[currentDevice][currentView],
+                backgroundColor: gradient,
+                borderColor: colorHex,
+                borderWidth: 2,
+                borderRadius: 8, // Rounded bars
+                hoverBackgroundColor: colorHex
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleFont: { size: 14, family: 'Outfit' },
+                    bodyFont: { size: 14, family: 'Outfit' },
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false, drawBorder: false },
+                    ticks: { color: "#aaa", font: {size: 14} }
+                },
+                y: {
+                    grid: { color: 'rgba(255,255,255,0.05)', drawBorder: false },
+                    ticks: { color: "#aaa", font: {size: 14} }
+                }
+            }
+        }
+    });
+
+    updateDeviceList();
+}
+
+// Tabs
+function changeView(view, element) {
+    currentView = view;
+
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    element.classList.add("active");
+
+    renderChart();
+}
+
+// Device list
+function updateDeviceList() {
+    let container = document.getElementById("devices");
+    container.innerHTML = "";
+
+    Object.keys(deviceData).forEach(device => {
+        let total = deviceData[device][currentView].reduce((a,b)=>a+b,0);
+        let app = deviceData[device];
+
+        let iconHTML = app.type === "img" 
+            ? `<img src="${app.image}" class="device-icon" alt="${device}" onerror="this.onerror=null;this.src='';this.className='device-icon emoji';this.alt='⚡';">` 
+            : `<div class="device-icon emoji">${app.image}</div>`;
+
+        let div = document.createElement("div");
+        div.className = "device";
+        div.innerHTML = `
+            <div class="device-info">
+                ${iconHTML}
+                <span class="device-name">${device}</span>
+            </div>
+            <span class="device-value">${total} <span style="font-size:12px;color:#aaa">hrs</span></span>
+        `;
+
+        container.appendChild(div);
+    });
+}
+
+// INIT
+loadDevices();
+renderChart();
+
+</script>
+
+</body>
+</html>
